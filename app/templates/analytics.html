@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% set active_page = "analytics" %}
+{% block title %}Vision ID - Analytics & Reports{% endblock %}
+{% block page_title %}📊 Analytics & Reports{% endblock %}
+
+{% block content %}
+<div class="attendance-layout">
+    <!-- Time filter -->
+    <div class="view-controls" style="margin-bottom: 16px;">
+        <a href="/analytics?days=7" class="btn btn-sm {{ 'btn-primary' if days == 7 else 'btn-ghost' }}">7d</a>
+        <a href="/analytics?days=30" class="btn btn-sm {{ 'btn-primary' if days == 30 else 'btn-ghost' }}">30d</a>
+        <a href="/analytics?days=90" class="btn btn-sm {{ 'btn-primary' if days == 90 else 'btn-ghost' }}">90d</a>
+        <a href="/analytics?days=365" class="btn btn-sm {{ 'btn-primary' if days == 365 else 'btn-ghost' }}">1y</a>
+    </div>
+
+    <!-- Overview Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_people }}</span>
+                <span class="stat-label">Registered People</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ att_count }}</span>
+                <span class="stat-label">Attendance Records</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-green)">{{ punctuality_rate }}%</span>
+                <span class="stat-label">Punctuality Rate</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-red)">{{ sec_count }}</span>
+                <span class="stat-label">Security Events</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">❓</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-yellow)">{{ stranger_count }}</span>
+                <span class="stat-label">Strangers Detected</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">😊</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ emo_count }}</span>
+                <span class="stat-label">Emotion Readings</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="card">
+            <div class="card-header"><h3>📋 Attendance Over Time</h3></div>
+            <div class="card-body">
+                <canvas id="attChart" height="250"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3>🚨 Security Events Over Time</h3></div>
+            <div class="card-body">
+                <canvas id="secChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Attendees -->
+    {% if top_attendees %}
+    <div class="card">
+        <div class="card-header"><h3>🏆 Top Attendees</h3></div>
+        <div class="card-body">
+            <div class="streak-list">
+                {% for a in top_attendees %}
+                <div class="streak-item">
+                    <span class="streak-rank">#{{ loop.index }}</span>
+                    <span class="streak-name">{{ a.name }}</span>
+                    <span class="streak-value">{{ a.count }} days</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+const chartOpts = {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#ccc' } } },
+    scales: {
+        x: { ticks: { color: '#999' }, grid: { color: '#333' } },
+        y: { ticks: { color: '#999' }, grid: { color: '#333' }, beginAtZero: true }
+    }
+};
+
+async function loadCharts() {
+    // Attendance chart
+    const attRes = await fetch(`/analytics/api/attendance-chart?days={{ days }}`);
+    const attData = await attRes.json();
+    new Chart(document.getElementById('attChart'), {
+        type: 'bar', data: attData, options: { ...chartOpts, plugins: { ...chartOpts.plugins } }
+    });
+
+    // Security chart
+    const secRes = await fetch(`/analytics/api/security-chart?days={{ days }}`);
+    const secData = await secRes.json();
+    new Chart(document.getElementById('secChart'), {
+        type: 'line', data: secData, options: chartOpts
+    });
+}
+loadCharts();
+</script>
+{% endblock %}

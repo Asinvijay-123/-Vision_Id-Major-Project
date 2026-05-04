@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Vision ID{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">👁️</span>
+                    <span class="logo-text">Vision ID</span>
+                </div>
+            </div>
+            <ul class="nav-links">
+                <li class="{% if active_page == 'dashboard' %}active{% endif %}">
+                    <a href="/">
+                        <span class="nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'identity' %}active{% endif %}">
+                    <a href="/identity">
+                        <span class="nav-icon">👤</span>
+                        <span>Identity</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'attendance' %}active{% endif %}">
+                    <a href="/attendance">
+                        <span class="nav-icon">📋</span>
+                        <span>Attendance</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'security' %}active{% endif %}">
+                    <a href="/security">
+                        <span class="nav-icon">🚨</span>
+                        <span>Security</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'emotions' %}active{% endif %}">
+                    <a href="/emotions">
+                        <span class="nav-icon">😊</span>
+                        <span>Emotions</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'analytics' %}active{% endif %}">
+                    <a href="/analytics">
+                        <span class="nav-icon">📊</span>
+                        <span>Analytics</span>
+                    </a>
+                </li>
+                <li class="{% if active_page == 'settings' %}active{% endif %}">
+                    <a href="/settings">
+                        <span class="nav-icon">⚙️</span>
+                        <span>Settings</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <span class="status-dot {{ 'active' if camera_active else 'inactive' }}"></span>
+                    <span>System {{ 'Active' if camera_active else 'Inactive' }}</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                <div class="top-bar-right">
+                    <span class="current-time" id="currentTime"></span>
+                </div>
+            </header>
+            <div class="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

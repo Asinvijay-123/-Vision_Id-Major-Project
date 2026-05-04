@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% set active_page = "identity" %}
+{% block title %}Vision ID - Identity Management{% endblock %}
+{% block page_title %}👤 Identity Management{% endblock %}
+
+{% block content %}
+<div class="identity-layout">
+    <!-- Top Actions Bar -->
+    <div class="actions-bar">
+        <button class="btn btn-primary" onclick="openRegisterModal()">
+            ➕ Register New Person
+        </button>
+        <button class="btn btn-secondary" onclick="openSearchModal()">
+            🔍 Face Search
+        </button>
+        <span class="person-count">{{ persons|length }} registered</span>
+    </div>
+
+    <!-- Identity Cards Grid -->
+    <div class="identity-grid">
+        {% for person in persons %}
+        <div class="identity-card {{ 'blacklisted' if person.is_blacklisted else '' }}">
+            <div class="id-card-photo">
+                {% if person.photo_path %}
+                <img src="/{{ person.photo_path }}" alt="{{ person.name }}">
+                {% else %}
+                <div class="no-photo">👤</div>
+                {% endif %}
+                {% if person.is_blacklisted %}
+                <div class="blacklist-badge">🚫 BLACKLISTED</div>
+                {% endif %}
+            </div>
+            <div class="id-card-info">
+                <h3 class="id-card-name">{{ person.name }}</h3>
+                <span class="id-card-date">Added {{ person.created_at.strftime('%b %d, %Y') if person.created_at else 'N/A' }}</span>
+                <span class="id-card-id">ID: #{{ person.id }}</span>
+            </div>
+            <div class="id-card-actions">
+                <button class="btn btn-sm btn-edit" onclick="openEditModal({{ person.id }}, '{{ person.name }}')">✏️</button>
+                <form method="post" action="/identity/toggle-blacklist/{{ person.id }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm {{ 'btn-warn' if person.is_blacklisted else 'btn-ghost' }}">
+                        {{ '✅ Unblock' if person.is_blacklisted else '🚫 Block' }}
+                    </button>
+                </form>
+                <form method="post" action="/identity/delete/{{ person.id }}" style="display:inline"
+                      onsubmit="return confirm('Delete {{ person.name }}? This cannot be undone.')">
+                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state-full">
+            <div class="empty-icon">👤</div>
+            <h3>No identities registered</h3>
+            <p>Click "Register New Person" to add someone</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Register Modal -->
+<div class="modal-overlay" id="registerModal" style="display:none">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>➕ Register New Person</h3>
+            <button class="modal-close" onclick="closeModal('registerModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="register-preview">
+                <img id="registerPreview" src="/video_feed" alt="Camera Preview" class="register-camera">
+                <p class="register-hint">Position face clearly in frame. System will auto-capture 30 photos.</p>
+            </div>
+            <div class="form-group">
+                <label for="regName">Full Name</label>
+                <input type="text" id="regName" placeholder="Enter person's name" class="form-input" required>
+            </div>
+            <div id="registerStatus" class="register-status" style="display:none"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('registerModal')">Cancel</button>
+            <button class="btn btn-primary" id="registerBtn" onclick="startRegistration()">
+                📸 Start Capture
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" style="display:none">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>✏️ Edit Person</h3>
+            <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+        </div>
+        <form method="post" id="editForm">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="editName">Full Name</label>
+                    <input type="text" id="editName" name="name" class="form-input" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">💾 Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Face Search Modal -->
+<div class="modal-overlay" id="searchModal" style="display:none">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>🔍 Face Search</h3>
+            <button class="modal-close" onclick="closeModal('searchModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Upload a photo to identify</label>
+                <input type="file" id="searchFile" accept="image/*" class="form-input" onchange="previewSearch(this)">
+            </div>
+            <div id="searchPreviewContainer" style="display:none">
+                <img id="searchPreviewImg" class="search-preview-img" alt="Preview">
+            </div>
+            <div id="searchResult" class="search-result" style="display:none"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('searchModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="doFaceSearch()">🔍 Search</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openRegisterModal() {
+    document.getElementById('registerModal').style.display = 'flex';
+    document.getElementById('regName').value = '';
+    document.getElementById('registerStatus').style.display = 'none';
+    document.getElementById('registerBtn').disabled = false;
+    document.getElementById('registerBtn').textContent = '📸 Start Capture';
+}
+
+function openEditModal(id, name) {
+    document.getElementById('editModal').style.display = 'flex';
+    document.getElementById('editName').value = name;
+    document.getElementById('editForm').action = '/identity/update/' + id;
+}
+
+function openSearchModal() {
+    document.getElementById('searchModal').style.display = 'flex';
+    document.getElementById('searchResult').style.display = 'none';
+    document.getElementById('searchPreviewContainer').style.display = 'none';
+    document.getElementById('searchFile').value = '';
+}
+
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', function(e) {
+        if (e.target === this) this.style.display = 'none';
+    });
+});
+
+async function startRegistration() {
+    const name = document.getElementById('regName').value.trim();
+    if (!name) { alert('Please enter a name'); return; }
+
+    const btn = document.getElementById('registerBtn');
+    const status = document.getElementById('registerStatus');
+    btn.disabled = true;
+    btn.textContent = '⏳ Capturing...';
+    status.style.display = 'block';
+    status.className = 'register-status info';
+    status.textContent = 'Capturing photos... Please look at the camera and move slightly.';
+
+    try {
+        const formData = new FormData();
+        formData.append('name', name);
+
+        const resp = await fetch('/identity/register', { method: 'POST', body: formData });
+        const data = await resp.json();
+
+        if (data.success) {
+            status.className = 'register-status success';
+            status.textContent = `✅ Registered "${data.name}" with ${data.photos_captured} photos!`;
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            status.className = 'register-status error';
+            status.textContent = '❌ ' + data.error;
+            btn.disabled = false;
+            btn.textContent = '📸 Start Capture';
+        }
+    } catch (e) {
+        status.className = 'register-status error';
+        status.textContent = '❌ Network error: ' + e.message;
+        btn.disabled = false;
+        btn.textContent = '📸 Start Capture';
+    }
+}
+
+function previewSearch(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('searchPreviewImg').src = e.target.result;
+            document.getElementById('searchPreviewContainer').style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+async function doFaceSearch() {
+    const fileInput = document.getElementById('searchFile');
+    if (!fileInput.files.length) { alert('Please select an image'); return; }
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    const result = document.getElementById('searchResult');
+    result.style.display = 'block';
+    result.className = 'search-result info';
+    result.textContent = '🔍 Searching...';
+
+    try {
+        const resp = await fetch('/identity/search', { method: 'POST', body: formData });
+        const data = await resp.json();
+
+        if (data.error) {
+            result.className = 'search-result error';
+            result.textContent = '❌ ' + data.error;
+        } else if (data.found) {
+            result.className = 'search-result success';
+            result.innerHTML = `✅ Match found: <strong>${data.name}</strong> (${data.similarity}% confidence)`;
+        } else {
+            result.className = 'search-result warn';
+            result.innerHTML = `⚠️ No match found. Closest: <strong>${data.name}</strong> (${data.similarity}%)`;
+        }
+    } catch (e) {
+        result.className = 'search-result error';
+        result.textContent = '❌ Network error: ' + e.message;
+    }
+}
+</script>
+{% endblock %}

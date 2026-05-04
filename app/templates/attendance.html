@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% set active_page = "attendance" %}
+{% block title %}Vision ID - Attendance{% endblock %}
+{% block page_title %}📋 Attendance Module{% endblock %}
+
+{% block content %}
+<div class="attendance-layout">
+    <!-- Stats Row -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_records }}</span>
+                <span class="stat-label">Total Records</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-green)">{{ on_time }}</span>
+                <span class="stat-label">On Time</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⏰</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-yellow)">{{ late }}</span>
+                <span class="stat-label">Late</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ unique_people }}</span>
+                <span class="stat-label">Unique People</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Controls -->
+    <div class="card">
+        <div class="card-header">
+            <div class="view-controls">
+                <a href="/attendance?view=daily" class="btn btn-sm {{ 'btn-primary' if view == 'daily' else 'btn-ghost' }}">Daily</a>
+                <a href="/attendance?view=weekly" class="btn btn-sm {{ 'btn-primary' if view == 'weekly' else 'btn-ghost' }}">Weekly</a>
+                <a href="/attendance?view=monthly" class="btn btn-sm {{ 'btn-primary' if view == 'monthly' else 'btn-ghost' }}">Monthly</a>
+            </div>
+            <div class="period-nav">
+                <a href="/attendance?view={{ view }}&date_str={{ prev_date }}" class="btn btn-sm btn-ghost">◀</a>
+                <span class="period-label">{{ period_label }}</span>
+                <a href="/attendance?view={{ view }}&date_str={{ next_date }}" class="btn btn-sm btn-ghost">▶</a>
+            </div>
+            <div class="export-btns">
+                <a href="/attendance/export/excel" class="btn btn-sm btn-secondary">📥 Excel</a>
+                <a href="/attendance/export/pdf" class="btn btn-sm btn-secondary">📄 PDF</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if records %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Name</th>
+                        <th>First Seen</th>
+                        <th>Last Seen</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.date }}</td>
+                        <td>{{ r.person_name }}</td>
+                        <td class="mono">{{ r.first_seen }}</td>
+                        <td class="mono">{{ r.last_seen }}</td>
+                        <td>
+                            <span class="status-pill {{ 'on-time' if r.status == 'on_time' else 'late' }}">
+                                {{ '✅ On Time' if r.status == 'on_time' else '⏰ Late' }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-state">No attendance records for this period</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Attendance Streaks -->
+    {% if streaks %}
+    <div class="card">
+        <div class="card-header">
+            <h3>🔥 Attendance Streaks</h3>
+        </div>
+        <div class="card-body">
+            <div class="streak-list">
+                {% for s in streaks %}
+                <div class="streak-item">
+                    <span class="streak-rank">#{{ loop.index }}</span>
+                    <span class="streak-name">{{ s.name }}</span>
+                    <span class="streak-value">🔥 {{ s.streak }} day{{ 's' if s.streak != 1 else '' }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

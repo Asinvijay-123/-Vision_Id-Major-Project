@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% set active_page = "emotions" %}
+{% block title %}Vision ID - Emotion Analytics{% endblock %}
+{% block page_title %}😊 Emotion Analytics{% endblock %}
+
+{% block content %}
+<div class="attendance-layout">
+    <!-- Time Filter -->
+    <div class="view-controls" style="margin-bottom: 16px;">
+        <a href="/emotions?days=1" class="btn btn-sm {{ 'btn-primary' if days == 1 else 'btn-ghost' }}">24h</a>
+        <a href="/emotions?days=7" class="btn btn-sm {{ 'btn-primary' if days == 7 else 'btn-ghost' }}">7d</a>
+        <a href="/emotions?days=30" class="btn btn-sm {{ 'btn-primary' if days == 30 else 'btn-ghost' }}">30d</a>
+    </div>
+
+    <!-- Emotion Distribution -->
+    <div class="stats-grid">
+        {% for emotion in emotion_labels %}
+        <div class="stat-card">
+            <div class="stat-icon">{{ emoji_map.get(emotion, '😐') }}</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ distribution.get(emotion, 0) }}</span>
+                <span class="stat-label">{{ emotion | title }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Chart -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📈 Emotion Trends</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="emotionChart" height="250"></canvas>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <!-- Per-Person Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h3>👤 Dominant Emotions by Person</h3>
+            </div>
+            <div class="card-body">
+                {% if person_dominant %}
+                <div class="streak-list">
+                    {% for pname, emotion in person_dominant.items() %}
+                    <div class="streak-item">
+                        <span class="streak-name">{{ pname }}</span>
+                        <span>{{ emoji_map.get(emotion, '😐') }} {{ emotion | title }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state">No emotion data yet</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Logs -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📋 Recent Logs ({{ total_logs }} total)</h3>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if recent_logs %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Person</th>
+                            <th>Emotion</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in recent_logs %}
+                        <tr>
+                            <td class="mono">{{ l.timestamp }}</td>
+                            <td>{{ l.person_name }}</td>
+                            <td>{{ emoji_map.get(l.emotion, '😐') }} {{ l.emotion | title }}</td>
+                            <td>{{ l.confidence }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="empty-state">No recent logs</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+async function loadChart() {
+    const res = await fetch(`/emotions/api/chart-data?days={{ days }}`);
+    const data = await res.json();
+    new Chart(document.getElementById('emotionChart'), {
+        type: 'line',
+        data: data,
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#ccc' } } },
+            scales: {
+                x: { ticks: { color: '#999' }, grid: { color: '#333' } },
+                y: { ticks: { color: '#999' }, grid: { color: '#333' }, beginAtZero: true }
+            }
+        }
+    });
+}
+loadChart();
+</script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% set active_page = "settings" %}
+{% block title %}Vision ID - Settings{% endblock %}
+{% block page_title %}⚙️ Settings{% endblock %}
+
+{% block content %}
+<div class="attendance-layout">
+    {% if request.query_params.get('saved') %}
+    <div class="alert-banner" style="border-color: var(--accent-green); background: rgba(102,187,106,0.15);">
+        <span class="alert-icon">✅</span>
+        <span class="alert-text" style="color: var(--accent-green);">Settings saved successfully</span>
+    </div>
+    {% endif %}
+    {% if request.query_params.get('cam_restarted') %}
+    <div class="alert-banner" style="border-color: var(--accent-blue); background: rgba(79,195,247,0.15);">
+        <span class="alert-icon">📷</span>
+        <span class="alert-text" style="color: var(--accent-blue);">Camera restarted</span>
+    </div>
+    {% endif %}
+
+    <form action="/settings/update" method="post">
+        <!-- Camera Settings -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📷 Camera Settings</h3>
+                <div>
+                    <span class="status-pill {{ 'on-time' if settings.camera_active else 'late' }}">
+                        {{ '● Active' if settings.camera_active else '○ Inactive' }}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Camera Source</label>
+                        <input type="text" name="camera_source" value="{{ settings.camera_source }}" class="form-input" placeholder="0 for webcam or IP URL">
+                    </div>
+                    <div class="form-group">
+                        <label>Width (px)</label>
+                        <input type="number" name="camera_width" value="{{ settings.camera_width }}" class="form-input" min="320" max="1920">
+                    </div>
+                    <div class="form-group">
+                        <label>Height (px)</label>
+                        <input type="number" name="camera_height" value="{{ settings.camera_height }}" class="form-input" min="240" max="1080">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Face Recognition -->
+        <div class="card">
+            <div class="card-header"><h3>🔍 Face Recognition</h3></div>
+            <div class="card-body">
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Detection Confidence</label>
+                        <input type="range" name="face_detection_confidence" min="0.1" max="1.0" step="0.05" value="{{ settings.face_detection_confidence }}" class="form-range" oninput="this.nextElementSibling.textContent=this.value">
+                        <span class="range-value">{{ settings.face_detection_confidence }}</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Recognition Threshold</label>
+                        <input type="range" name="face_recognition_threshold" min="0.3" max="0.95" step="0.05" value="{{ settings.face_recognition_threshold }}" class="form-range" oninput="this.nextElementSibling.textContent=this.value">
+                        <span class="range-value">{{ settings.face_recognition_threshold }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance -->
+        <div class="card">
+            <div class="card-header"><h3>📋 Attendance</h3></div>
+            <div class="card-body">
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Class Start Time</label>
+                        <input type="time" name="class_start_time" value="{{ settings.class_start_time }}" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Late Cutoff</label>
+                        <input type="time" name="class_late_cutoff" value="{{ settings.class_late_cutoff }}" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Class End Time</label>
+                        <input type="time" name="class_end_time" value="{{ settings.class_end_time }}" class="form-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="card">
+            <div class="card-header"><h3>🚨 Alerts & Security</h3></div>
+            <div class="card-body">
+                <div class="settings-toggles">
+                    <label class="toggle-row">
+                        <input type="checkbox" name="alert_on_unknown" {{ 'checked' if settings.alert_on_unknown else '' }}>
+                        <span>Alert on unknown faces</span>
+                    </label>
+                    <label class="toggle-row">
+                        <input type="checkbox" name="alert_on_blacklisted" {{ 'checked' if settings.alert_on_blacklisted else '' }}>
+                        <span>Alert on blacklisted persons</span>
+                    </label>
+                    <label class="toggle-row">
+                        <input type="checkbox" name="save_stranger_snapshots" {{ 'checked' if settings.save_stranger_snapshots else '' }}>
+                        <span>Save stranger snapshots</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+            <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+        </div>
+    </form>
+
+    <!-- Camera restart (outside form) -->
+    <form action="/settings/camera/restart" method="post" style="margin-top: 12px;">
+        <button type="submit" class="btn btn-secondary">🔄 Restart Camera</button>
+    </form>
+</div>
+{% endblock %}

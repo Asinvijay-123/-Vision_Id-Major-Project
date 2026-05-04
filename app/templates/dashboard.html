@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% set camera_active = camera_active %}
+
+{% block title %}Vision ID - Dashboard{% endblock %}
+{% block page_title %}🏠 Dashboard{% endblock %}
+
+{% block content %}
+<!-- Alert Banner -->
+<div class="alert-banner" id="alertBanner" style="display:none">
+    <span class="alert-icon">🚨</span>
+    <span class="alert-text"></span>
+    <button class="alert-close" onclick="this.parentElement.style.display='none'">✕</button>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Live Camera Feed -->
+    <div class="card card-large">
+        <div class="card-header">
+            <h3>📹 Live Camera Feed</h3>
+            <div class="status-badge {{ 'active' if camera_active else 'inactive' }}">
+                {{ 'LIVE' if camera_active else 'OFFLINE' }}
+            </div>
+        </div>
+        <div class="card-body camera-container">
+            <img id="videoFeed" src="/video_feed" alt="Live Feed" class="video-feed">
+            <div class="camera-overlay" id="cameraOverlay">
+                <!-- Dynamic detection info will appear here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+                <span class="stat-value" id="todayCount">{{ today_count }}</span>
+                <span class="stat-label">Today's Attendance</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">😊</div>
+            <div class="stat-info">
+                <span class="stat-value" id="dominantMood">{{ dominant_mood }}</span>
+                <span class="stat-label">Dominant Mood</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-info">
+                <span class="stat-value" id="totalRegistered">{{ total_registered }}</span>
+                <span class="stat-label">Registered People</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🔒</div>
+            <div class="stat-info">
+                <span class="stat-value status-{{ 'active' if camera_active else 'inactive' }}">
+                    {{ 'Active' if camera_active else 'Inactive' }}
+                </span>
+                <span class="stat-label">System Status</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Detections -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🕐 Recent Detections</h3>
+        </div>
+        <div class="card-body">
+            <div id="recentDetections" class="detection-list">
+                <p class="empty-state">No detections yet. System is monitoring...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // WebSocket for live updates
+    let ws;
+    function connectWS() {
+        ws = new WebSocket(`ws://${window.location.host}/ws`);
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            if (data.type === 'detection') {
+                updateDetections(data);
+                if (data.is_blacklisted) showAlert(data);
+            }
+        };
+        ws.onclose = function() {
+            console.log('WebSocket closed, reconnecting in 3s...');
+            setTimeout(connectWS, 3000);
+        };
+        ws.onerror = function() { ws.close(); };
+    }
+    connectWS();
+
+    // Poll stats every 10 seconds
+    setInterval(async () => {
+        try {
+            const resp = await fetch('/api/stats');
+            const data = await resp.json();
+            document.getElementById('todayCount').textContent = data.today_count;
+            document.getElementById('dominantMood').textContent = data.dominant_mood;
+        } catch(e) {}
+    }, 10000);
+
+    function updateDetections(data) {
+        const list = document.getElementById('recentDetections');
+        const empty = list.querySelector('.empty-state');
+        if (empty) empty.remove();
+
+        const isBlacklisted = data.is_blacklisted;
+        const isUnknown = !data.person_id && data.name === 'Unknown';
+
+        const item = document.createElement('div');
+        item.className = 'detection-item' + (isBlacklisted ? ' alert-red' : '') + (isUnknown ? ' alert-yellow' : '');
+        item.innerHTML = `
+            <span class="det-name">${isBlacklisted ? '🚫 ' : ''}${isUnknown ? '⚠️ ' : ''}${data.name}</span>
+            <span class="det-emotion">${data.emotion || ''}</span>
+            <span class="det-confidence">${(data.similarity * 100).toFixed(0)}%</span>
+            <span class="det-time">${new Date().toLocaleTimeString()}</span>
+        `;
+        list.prepend(item);
+
+        while (list.children.length > 20) {
+            list.removeChild(list.lastChild);
+        }
+    }
+
+    function showAlert(data) {
+        const banner = document.getElementById('alertBanner');
+        banner.style.display = 'flex';
+        banner.querySelector('.alert-text').textContent =
+            `🚨 BLACKLISTED PERSON DETECTED: ${data.name}`;
+        setTimeout(() => { banner.style.display = 'none'; }, 8000);
+
+        // Browser notification
+        if (Notification.permission === 'granted') {
+            new Notification('⚠️ Vision ID Alert', { body: `Blacklisted: ${data.name}` });
+        } else if (Notification.permission !== 'denied') {
+            Notification.requestPermission();
+        }
+    }
+</script>
+{% endblock %}

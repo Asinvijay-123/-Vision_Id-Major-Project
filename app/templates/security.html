@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% set active_page = "security" %}
+{% block title %}Vision ID - Security{% endblock %}
+{% block page_title %}🚨 Security Module{% endblock %}
+
+{% block content %}
+<div class="attendance-layout">
+    <!-- Stats Row -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_alerts }}</span>
+                <span class="stat-label">Total Alerts</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">❓</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-yellow)">{{ unknown_count }}</span>
+                <span class="stat-label">Unknown Faces</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🚫</div>
+            <div class="stat-info">
+                <span class="stat-value" style="color: var(--accent-red)">{{ blacklisted_count }}</span>
+                <span class="stat-label">Blacklisted</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+        <div class="card-header">
+            <div class="view-controls">
+                <a href="/security?filter_type=all&days={{ days }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'all' else 'btn-ghost' }}">All</a>
+                <a href="/security?filter_type=unknown&days={{ days }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'unknown' else 'btn-ghost' }}">Unknown</a>
+                <a href="/security?filter_type=blacklisted&days={{ days }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'blacklisted' else 'btn-ghost' }}">Blacklisted</a>
+                <a href="/security?filter_type=entry&days={{ days }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'entry' else 'btn-ghost' }}">Entry</a>
+            </div>
+            <div class="view-controls">
+                <a href="/security?filter_type={{ filter_type }}&days=1" class="btn btn-sm {{ 'btn-secondary' if days == 1 else 'btn-ghost' }}">24h</a>
+                <a href="/security?filter_type={{ filter_type }}&days=7" class="btn btn-sm {{ 'btn-secondary' if days == 7 else 'btn-ghost' }}">7d</a>
+                <a href="/security?filter_type={{ filter_type }}&days=30" class="btn btn-sm {{ 'btn-secondary' if days == 30 else 'btn-ghost' }}">30d</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if logs %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Event</th>
+                        <th>Person</th>
+                        <th>Snapshot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in logs %}
+                    <tr class="{{ 'alert-row-red' if l.event_type == 'blacklisted' else ('alert-row-yellow' if l.event_type == 'unknown' else '') }}">
+                        <td class="mono">{{ l.timestamp }}</td>
+                        <td>
+                            <span class="event-badge {{ l.event_type }}">
+                                {{ '🚫' if l.event_type == 'blacklisted' else ('❓' if l.event_type == 'unknown' else '✅') }}
+                                {{ l.event_type | title }}
+                            </span>
+                        </td>
+                        <td>{{ l.person_name }}</td>
+                        <td>
+                            {% if l.snapshot_path %}
+                            <img src="/static/../{{ l.snapshot_path }}" class="snapshot-thumb" alt="snapshot" onclick="openSnapshot(this.src)">
+                            {% else %}-{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-state">No security events for this period</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stranger Gallery -->
+    {% if stranger_images %}
+    <div class="card">
+        <div class="card-header">
+            <h3>👤 Recent Stranger Snapshots</h3>
+        </div>
+        <div class="card-body">
+            <div class="stranger-gallery">
+                {% for img in stranger_images %}
+                <div class="stranger-thumb" onclick="openSnapshot('/static/../{{ img }}')">
+                    <img src="/static/../{{ img }}" alt="stranger">
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Snapshot Modal -->
+<div id="snapshotModal" class="modal" onclick="if(event.target===this)this.classList.remove('active')">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3>Security Snapshot</h3>
+            <button onclick="document.getElementById('snapshotModal').classList.remove('active')" class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body" style="text-align: center;">
+            <img id="snapshotImg" src="" style="max-width: 100%; border-radius: 8px;">
+        </div>
+    </div>
+</div>
+
+<script>
+function openSnapshot(src) {
+    document.getElementById('snapshotImg').src = src;
+    document.getElementById('snapshotModal').classList.add('active');
+}
+</script>
+{% endblock %}
